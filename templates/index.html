@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+{% block page_subheading %}Overview of evaluated sheets, active answer key, and quick actions{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+    <div class="hero-text">
+        <span class="pill-badge">Computer Vision + Flask</span>
+        <h2>AI-Powered OMR Sheet Evaluation System</h2>
+        <p>
+            Automatically align, scan, and grade multiple-choice OMR answer sheets using
+            OpenCV perspective correction and adaptive bubble fill-ratio analysis.
+        </p>
+        <div class="hero-actions">
+            <a href="{{ url_for('upload') }}" class="btn btn-light">Upload OMR Sheet</a>
+            <a href="{{ url_for('answer_key') }}" class="btn btn-glass">Manage Answer Key</a>
+        </div>
+    </div>
+    <div class="hero-meta">
+        <div class="hero-stat">
+            <span class="hero-stat-label">Default Template</span>
+            <strong>A4 &bull; {{ key_data.num_questions }} Questions ({{ key_data.options | join('/') }})</strong>
+        </div>
+        <div class="hero-stat">
+            <span class="hero-stat-label">Marking Rule</span>
+            <strong>+1 Correct &bull; 0 Wrong / Blank / Multi</strong>
+        </div>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-label">Total Evaluated Sheets</div>
+        <div class="stat-value">{{ total_evaluated }}</div>
+        <div class="stat-hint">Processed &amp; stored locally</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Average Score</div>
+        <div class="stat-value">{{ avg_percentage }}%</div>
+        <div class="stat-hint">Across evaluated submissions</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Active Answer Key</div>
+        <div class="stat-value">
+            {% if key_configured %}
+                <span class="text-success">Ready</span>
+            {% else %}
+                <span class="text-warning">Not Set</span>
+            {% endif %}
+        </div>
+        <div class="stat-hint">
+            {{ key_data.answers | length }} / {{ key_data.num_questions }} answers configured
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-label">Printable Template</div>
+        <div class="stat-value">A4 PDF</div>
+        <div class="stat-hint">
+            <a href="{{ url_for('download_omr') }}" class="inline-link">Download Sheet Template &rarr;</a>
+        </div>
+    </div>
+</section>
+
+<section class="quick-grid">
+    <a href="{{ url_for('upload') }}" class="action-card">
+        <h3>1. Upload &amp; Evaluate Sheet</h3>
+        <p>Upload a JPG or PNG OMR scan, preview it, and run OpenCV bubble detection.</p>
+    </a>
+    <a href="{{ url_for('answer_key') }}" class="action-card">
+        <h3>2. Configure Answer Key</h3>
+        <p>Select, save, or edit the active {{ key_data.num_questions }}-question answer key.</p>
+    </a>
+    <a href="{{ url_for('download_omr') }}" class="action-card">
+        <h3>3. Print OMR Sheet</h3>
+        <p>Generate and download a fresh A4 OMR PDF with alignment markers.</p>
+    </a>
+    <a href="{{ url_for('results') }}" class="action-card">
+        <h3>4. Inspect Detailed Results</h3>
+        <p>Review question-by-question answers, percentages, and flagged marks.</p>
+    </a>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h3>Recent Evaluation Results</h3>
+            <p class="muted">Latest OMR sheets graded by the system</p>
+        </div>
+        {% if recent_evaluations %}
+            <a href="{{ url_for('results') }}" class="btn btn-outline btn-sm">View Latest Details</a>
+        {% endif %}
+    </div>
+
+    {% if recent_evaluations %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Reg. No.</th>
+                        <th>Score</th>
+                        <th>Percentage</th>
+                        <th>Flagged</th>
+                        <th>Evaluated At</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in recent_evaluations %}
+                        <tr>
+                            <td><strong>{{ item.student_name }}</strong></td>
+                            <td>{{ item.reg_number }}</td>
+                            <td>{{ item.total_marks }} / {{ item.max_marks }}</td>
+                            <td>
+                                <span class="badge {% if item.percentage >= 70 %}badge-success{% elif item.percentage >= 40 %}badge-purple{% else %}badge-danger{% endif %}">
+                                    {{ item.percentage }}%
+                                </span>
+                            </td>
+                            <td>
+                                {% if item.multiple_marked_count > 0 %}
+                                    <span class="badge badge-warning">{{ item.multiple_marked_count }} Review</span>
+                                {% else %}
+                                    <span class="muted">None</span>
+                                {% endif %}
+                            </td>
+                            <td class="muted">{{ item.evaluated_at }}</td>
+                            <td>
+                                <a href="{{ url_for('result_detail', eval_id=item.id) }}" class="btn btn-outline btn-sm">Details</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>No OMR sheets have been evaluated yet.</p>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">Evaluate Your First Sheet</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

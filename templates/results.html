@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluation Results{% endblock %}
+{% block page_heading %}Evaluation Results{% endblock %}
+{% block page_subheading %}Detailed question-wise breakdown, score summary, and review flags{% endblock %}
+
+{% block content %}
+{% if not evaluation %}
+    <section class="card empty-state">
+        <h3>No Evaluation Results Available</h3>
+        <p class="muted">Upload a scanned OMR answer sheet to view detailed scoring and bubble detection metrics.</p>
+        <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload OMR Sheet</a>
+    </section>
+{% else %}
+    {% if evaluations | length > 1 %}
+        <section class="card history-bar">
+            <label for="evalSelector"><strong>Viewing Evaluation:</strong></label>
+            <select id="evalSelector" class="select-input">
+                {% for item in evaluations %}
+                    <option
+                        value="{{ url_for('result_detail', eval_id=item.id) }}"
+                        {% if item.id == evaluation.id %}selected{% endif %}
+                    >
+                        {{ item.student_name }} ({{ item.reg_number }}) &mdash; {{ item.total_marks }}/{{ item.max_marks }} ({{ item.percentage }}%) &bull; {{ item.evaluated_at }}
+                    </option>
+                {% endfor %}
+            </select>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary btn-sm">Evaluate Another</a>
+        </section>
+    {% endif %}
+
+    <section class="card student-banner">
+        <div class="student-meta">
+            <div>
+                <span class="meta-label">Student Name</span>
+                <strong>{{ evaluation.student_name }}</strong>
+            </div>
+            <div>
+                <span class="meta-label">Registration No.</span>
+                <strong>{{ evaluation.reg_number }}</strong>
+            </div>
+            <div>
+                <span class="meta-label">Evaluated On</span>
+                <strong>{{ evaluation.evaluated_at }}</strong>
+            </div>
+            <div>
+                <span class="meta-label">Source File</span>
+                <strong>{{ evaluation.original_filename }}</strong>
+            </div>
+        </div>
+        <div class="score-hero">
+            <div class="score-big">{{ evaluation.total_marks }}<span>/{{ evaluation.max_marks }}</span></div>
+            <div class="score-pct">{{ evaluation.percentage }}%</div>
+            <div class="progress-track">
+                <div class="progress-fill" style="width: {{ evaluation.percentage }}%;"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-grid results-stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Questions</div>
+            <div class="stat-value">{{ evaluation.total_questions }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Correct (+1)</div>
+            <div class="stat-value text-success">{{ evaluation.correct_count }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Incorrect (0)</div>
+            <div class="stat-value text-danger">{{ evaluation.incorrect_count }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Unanswered (0)</div>
+            <div class="stat-value muted">{{ evaluation.unanswered_count }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Multiple-Marked (Flagged)</div>
+            <div class="stat-value text-warning">{{ evaluation.multiple_marked_count }}</div>
+        </div>
+    </section>
+
+    {% if evaluation.multiple_marked_count > 0 %}
+        <div class="alert alert-error">
+            <span>
+                <strong>Review Notice:</strong> {{ evaluation.multiple_marked_count }} question(s) had multiple bubbles marked and received 0 marks. Please review the flagged rows below.
+            </span>
+        </div>
+    {% endif %}
+
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h3>Question-Wise Analysis</h3>
+                <p class="muted">
+                    Bubble detection threshold: {{ (evaluation.fill_threshold * 100) | round(0) | int }}% filled inner pixels
+                </p>
+            </div>
+            <a href="{{ url_for('upload') }}" class="btn btn-outline btn-sm">Evaluate New Sheet</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Q#</th>
+                        <th>Detected Answer</th>
+                        <th>Correct Answer</th>
+                        <th>Status</th>
+                        <th>Marks</th>
+                        <th>Bubble Fill Ratios</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in evaluation.question_results %}
+                        <tr class="{% if row.flagged_for_review %}row-flagged{% endif %}">
+                            <td><strong>Q{{ "%02d" | format(row.question) }}</strong></td>
+                            <td>
+                                {% if row.status == 'unanswered' %}
+                                    <span class="muted">Unanswered</span>
+                                {% else %}
+                                    <strong>{{ row.detected_display }}</strong>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ row.expected }}</strong></td>
+                            <td>
+                                {% if row.status == 'correct' %}
+                                    <span class="badge badge-success">Correct</span>
+                                {% elif row.status == 'incorrect' %}
+                                    <span class="badge badge-danger">Incorrect</span>
+                                {% elif row.status == 'unanswered' %}
+                                    <span class="badge badge-neutral">Unanswered</span>
+                                {% elif row.status == 'multiple_marked' %}
+                                    <span class="badge badge-warning">Flagged: Multiple Marked</span>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ row.marks }}</strong></td>
+                            <td>
+                                <div class="ratio-strip">
+                                    {% for opt, ratio in row.fill_ratios.items() %}
+                                        <span class="ratio-chip {% if ratio >= evaluation.fill_threshold %}ratio-marked{% endif %}">
+                                            {{ opt }}: {{ (ratio * 100) | round(0) | int }}%
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}

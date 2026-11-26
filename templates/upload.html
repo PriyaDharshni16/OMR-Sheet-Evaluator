@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Upload OMR Sheet{% endblock %}
+{% block page_heading %}Upload OMR Sheet{% endblock %}
+{% block page_subheading %}Upload a scanned JPG or PNG OMR sheet for automated OpenCV evaluation{% endblock %}
+
+{% block content %}
+{% if not key_configured %}
+    <div class="alert alert-error">
+        <span>
+            No complete active answer key is configured yet ({{ key_data.answers | length }} / {{ key_data.num_questions }}).
+            Please <a href="{{ url_for('answer_key') }}" class="inline-link"><strong>configure and save an Answer Key</strong></a> before evaluating sheets.
+        </span>
+    </div>
+{% endif %}
+
+<div class="two-col-layout">
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h3>Submit Scanned OMR Sheet</h3>
+                <p class="muted">Supported formats: JPG, JPEG, PNG (max 10 MB)</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data" id="uploadForm" novalidate>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="student_name">Student Name (optional)</label>
+                    <input
+                        type="text"
+                        id="student_name"
+                        name="student_name"
+                        maxlength="100"
+                        placeholder="e.g. Aarav Sharma"
+                        value="{{ student_name | default('') }}"
+                    >
+                </div>
+                <div class="form-group">
+                    <label for="reg_number">Registration Number (optional)</label>
+                    <input
+                        type="text"
+                        id="reg_number"
+                        name="reg_number"
+                        maxlength="50"
+                        placeholder="e.g. REG-2026-042"
+                        value="{{ reg_number | default('') }}"
+                    >
+                </div>
+            </div>
+
+            <div class="dropzone" id="dropzone">
+                <input
+                    type="file"
+                    id="omr_image"
+                    name="omr_image"
+                    accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                    required
+                    hidden
+                >
+                <div class="dropzone-prompt" id="dropzonePrompt">
+                    <div class="dropzone-icon">&#8682;</div>
+                    <p><strong>Drag &amp; drop your OMR image here</strong></p>
+                    <p class="muted">or click to browse from your computer</p>
+                    <button type="button" class="btn btn-outline btn-sm" id="browseBtn">Choose Image</button>
+                </div>
+            </div>
+
+            <p class="field-error" id="uploadError" hidden></p>
+
+            <div class="preview-box" id="previewBox" hidden>
+                <div class="preview-header">
+                    <div>
+                        <strong id="previewFilename">selected_sheet.png</strong>
+                        <span class="muted" id="previewMeta"></span>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="clearFileBtn">Remove</button>
+                </div>
+                <div class="preview-image-wrap">
+                    <img id="previewImage" src="" alt="Uploaded OMR sheet preview">
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    id="evaluateBtn"
+                    {% if not key_configured %}disabled{% endif %}
+                >
+                    Evaluate OMR Sheet
+                </button>
+                <a href="{{ url_for('download_omr') }}" class="btn btn-outline">Download Blank A4 Sheet</a>
+            </div>
+        </form>
+    </section>
+
+    <aside class="card info-panel">
+        <h3>Scanning &amp; Accuracy Checklist</h3>
+        <ul class="checklist">
+            <li>Print the official A4 template from <strong>Download OMR Sheet</strong>.</li>
+            <li>Keep all <strong>4 corner square alignment markers</strong> clearly visible inside the frame.</li>
+            <li>Use dark blue or black ink and fill bubbles completely.</li>
+            <li>Avoid heavy shadows, creases, or extreme camera tilt.</li>
+            <li>Temporary uploaded images are automatically deleted immediately after evaluation.</li>
+        </ul>
+
+        <div class="threshold-note">
+            <h4>Active Detection Settings</h4>
+            <p class="muted">
+                Questions: <strong>{{ key_data.num_questions }}</strong><br>
+                Options: <strong>{{ key_data.options | join(', ') }}</strong><br>
+                Scoring: <strong>+1 Correct</strong>, <strong>0 Incorrect / Blank / Multiple</strong>
+            </p>
+        </div>
+    </aside>
+</div>
+{% endblock %}

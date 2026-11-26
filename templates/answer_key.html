@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Answer Key{% endblock %}
+{% block page_heading %}Answer Key{% endblock %}
+{% block page_subheading %}Select and save the correct option for each question{% endblock %}
+
+{% block content %}
+<section class="card">
+    <div class="card-header key-header">
+        <div>
+            <h3>Active Answer Key ({{ num_questions }} Questions)</h3>
+            <p class="muted">
+                {% if updated_at %}
+                    Last updated: <strong>{{ updated_at }}</strong>
+                {% else %}
+                    No answer key saved yet. Select answers below or load the sample key.
+                {% endif %}
+            </p>
+        </div>
+        <div class="key-toolbar">
+            <span class="badge badge-purple" id="keyCounter">
+                Selected: {{ answers | length }} / {{ num_questions }}
+            </span>
+            <form action="{{ url_for('answer_key') }}" method="post" class="inline-form">
+                <input type="hidden" name="action" value="load_sample">
+                <button type="submit" class="btn btn-outline btn-sm">Load Sample Key</button>
+            </form>
+            <button type="button" class="btn btn-outline btn-sm" id="clearKeyBtn">Clear Selection</button>
+        </div>
+    </div>
+
+    <form action="{{ url_for('answer_key') }}" method="post" id="answerKeyForm">
+        <input type="hidden" name="action" value="save">
+        <div class="answer-key-grid">
+            {% for q in range(1, num_questions + 1) %}
+                {% set q_str = q | string %}
+                {% set current_ans = answers.get(q_str, '') %}
+                <div class="question-item">
+                    <span class="q-num">Q{{ "%02d" | format(q) }}</span>
+                    <div class="option-pills">
+                        {% for opt in options %}
+                            <label class="option-pill">
+                                <input
+                                    type="radio"
+                                    name="q_{{ q }}"
+                                    value="{{ opt }}"
+                                    {% if current_ans == opt %}checked{% endif %}
+                                    required
+                                >
+                                <span>{{ opt }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Answer Key</button>
+            <a href="{{ url_for('upload') }}" class="btn btn-outline">Go to Upload Sheet</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

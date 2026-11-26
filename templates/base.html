@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} | {{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon" aria-hidden="true">OMR</div>
+                <div>
+                    <div class="brand-title">OMR Evaluator</div>
+                    <div class="brand-subtitle">OpenCV Evaluation Suite</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="Main Navigation">
+                <a href="{{ url_for('index') }}" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                    <span class="nav-dot"></span>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('upload') }}" class="nav-link {% if active_page == 'upload' %}active{% endif %}">
+                    <span class="nav-dot"></span>
+                    Upload OMR Sheet
+                </a>
+                <a href="{{ url_for('answer_key') }}" class="nav-link {% if active_page == 'answer_key' %}active{% endif %}">
+                    <span class="nav-dot"></span>
+                    Answer Key
+                </a>
+                <a href="{{ url_for('results') }}" class="nav-link {% if active_page == 'results' %}active{% endif %}">
+                    <span class="nav-dot"></span>
+                    Evaluation Results
+                </a>
+                <a href="{{ url_for('download_omr') }}" class="nav-link nav-link-accent">
+                    <span class="nav-dot"></span>
+                    Download OMR Sheet (PDF)
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-badge">Local OpenCV Pipeline</div>
+                <p>No external AI APIs or internet required. All processing runs locally.</p>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="topbar">
+                <button type="button" class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">
+                    &#9776;
+                </button>
+                <div class="topbar-title">
+                    <h1>{% block page_heading %}Dashboard{% endblock %}</h1>
+                    <p class="topbar-subtitle">{% block page_subheading %}Automated Multiple-Choice OMR Evaluation{% endblock %}</p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="{{ url_for('download_omr') }}" class="btn btn-outline btn-sm">Download A4 PDF</a>
+                    <a href="{{ url_for('upload') }}" class="btn btn-primary btn-sm">Evaluate Sheet</a>
+                </div>
+            </header>
+
+            <main class="content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-stack" role="status" aria-live="polite">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">
+                                    <span>{{ message }}</span>
+                                    <button type="button" class="alert-close" aria-label="Dismiss">&times;</button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
