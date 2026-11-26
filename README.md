@@ -123,8 +123,8 @@ OMR-Sheet-Evaluator/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/<your-username>/OMR-Sheet-Evaluator.git
-   cd OMR-Sheet-Evaluator
+  git clone https://github.com/PriyaDharshni16/OMR-Sheet-Evaluator.git
+cd OMR-Sheet-Evaluator
    ```
 
 2. **Create and activate a virtual environment**
@@ -210,8 +210,4 @@ python -m pytest -v
 
 ---
 
-## 15. Author
 
-- **Name**: `[Your Name]`
-- **GitHub**: `[https://github.com/your-username]`
-- **Email**: `[your.email@example.com]`
